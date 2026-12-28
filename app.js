@@ -292,7 +292,7 @@ function progressPage() {
       ? `${escapeHTML(value)}${suffix}`
       : "–";
   return `
-    <div class="page-head"><div><p class="eyebrow">Übersicht</p><h1>Fortschritt</h1></div></div>
+    <div class="page-head"><div><p class="eyebrow">Übersicht</p><h1>Fortschritt</h1></div><button class="button small" id="showCustomProgress">+ Eigene Werte</button></div>
     <div class="grid">
       <section class="card phase-card"><h3>Etappe 4 Wochen</h3><strong>3–5 kg weniger</strong></section>
       <section class="card phase-card"><h3>Etappe 8 Wochen</h3><strong>6–10 kg weniger</strong></section>
@@ -331,7 +331,7 @@ function progressPage() {
         }).join("")}</tbody>
       </table></div>` : `<p class="muted">Noch keine Fortschrittsmessung eingetragen.</p>`}
     </div>
-    <div class="card">
+    <div class="card" id="customProgressSection">
       <h2>Eigene Fortschrittswerte hinzufügen</h2>
       <p class="muted">Lege beliebig viele eigene Werte an, zum Beispiel Laufzeit, Schwimmstrecke oder Medizinballwurf.</p>
       <div class="set-grid">
@@ -501,6 +501,11 @@ function weekdayName(day) {
 
 function bindPageEvents() {
   document.querySelectorAll(".weight-input").forEach(input => input.addEventListener("input", () => {}));
+  const showCustomProgress = document.querySelector("#showCustomProgress");
+  if (showCustomProgress) showCustomProgress.addEventListener("click", () => {
+    document.querySelector("#customProgressSection").scrollIntoView({behavior:"smooth",block:"start"});
+    document.querySelector("#customProgressName").focus({preventScroll:true});
+  });
   const addWeight = document.querySelector("#addWeightMeasurement");
   if (addWeight) addWeight.addEventListener("click", () => {
     const dateInput = document.querySelector("#newWeightDate");
@@ -848,5 +853,12 @@ checkReminders();
 setInterval(checkReminders,30000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  navigator.serviceWorker.register("./sw.js")
+    .then(registration => registration.update())
+    .catch(error => console.error("Service-Worker konnte nicht aktualisiert werden:", error));
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (window.__feuerwehrFitReloaded) return;
+    window.__feuerwehrFitReloaded = true;
+    window.location.reload();
+  });
 }
