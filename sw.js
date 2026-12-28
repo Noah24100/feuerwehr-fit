@@ -1,4 +1,4 @@
-const CACHE = "feuerwehr-fit-v6";
+const CACHE = "feuerwehr-fit-v7";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => event.waitUntil(
   caches.open(CACHE)

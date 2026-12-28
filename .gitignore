@@ -4,3 +4,7 @@ node_modules/
 *.log
 server.js
 package.json
+.DS_Store
+ios/DerivedData/
+ios/build/
+*.xcuserstate

@@ -292,7 +292,7 @@ function progressPage() {
       ? `${escapeHTML(value)}${suffix}`
       : "–";
   return `
-    <div class="page-head"><div><p class="eyebrow">Übersicht</p><h1>Fortschritt</h1></div><button class="button small" id="showCustomProgress">+ Eigene Werte</button></div>
+    <div class="page-head"><div><p class="eyebrow">Übersicht</p><h1>Fortschritt</h1></div><button class="button small" id="showCustomProgress">+ Fortschritt</button></div>
     <div class="grid">
       <section class="card phase-card"><h3>Etappe 4 Wochen</h3><strong>3–5 kg weniger</strong></section>
       <section class="card phase-card"><h3>Etappe 8 Wochen</h3><strong>6–10 kg weniger</strong></section>
@@ -301,9 +301,9 @@ function progressPage() {
       <h2>Gewichtstrend</h2>
       ${weightChart(weights)}
     </div>
-    <div class="card">
-      <h2>Fortschrittsmessung hinzufügen</h2>
-      <p class="muted">Trage jederzeit neue Werte ein. Ein Datum kann später erneut bearbeitet werden.</p>
+    <div class="card" id="customProgressSection">
+      <h2>Fortschritt hinzufügen</h2>
+      <p class="muted">Standardwerte und einen eigenen Messwert kannst du gemeinsam speichern. Für weitere eigene Messungen einfach erneut hinzufügen.</p>
       <div class="set-grid">
         <div class="field"><label for="progressDate">Datum</label><input id="progressDate" type="date" value="${todayISO()}"></div>
         <div class="field"><label for="progressWeight">Gewicht (kg)</label><input id="progressWeight" type="number" inputmode="decimal" min="40" max="300" step="0.1" placeholder="optional"></div>
@@ -311,7 +311,11 @@ function progressPage() {
         <div class="field"><label for="progressPushups">Erhöhte Liegestütze</label><input id="progressPushups" type="number" inputmode="numeric" min="0" step="1" placeholder="optional"></div>
         <div class="field"><label for="progressHang">Hängezeit (Sek.)</label><input id="progressHang" type="number" inputmode="decimal" min="0" step="0.1" placeholder="optional"></div>
         <div class="field"><label for="progressWalk">2 km Gehen (Min.)</label><input id="progressWalk" type="number" inputmode="decimal" min="0" step="0.1" placeholder="optional"></div>
+        <div class="field"><label for="customProgressName">Eigener Messwert (optional)</label><input id="customProgressName" type="text" maxlength="60" placeholder="z. B. Schwimmstrecke"></div>
+        <div class="field"><label for="customProgressValue">Ergebnis</label><input id="customProgressValue" type="text" inputmode="decimal" maxlength="40" placeholder="z. B. 200"></div>
+        <div class="field"><label for="customProgressUnit">Einheit</label><input id="customProgressUnit" type="text" maxlength="20" placeholder="z. B. Meter oder Sekunden"></div>
       </div>
+      <div class="field" style="margin-top:10px"><label for="customProgressNote">Notiz (optional)</label><input id="customProgressNote" type="text" maxlength="160" placeholder="Zusätzliche Details"></div>
       <div class="action-row"><button class="button" id="addProgressEntry">Fortschritt speichern</button></div>
     </div>
     <div class="card">
@@ -331,17 +335,8 @@ function progressPage() {
         }).join("")}</tbody>
       </table></div>` : `<p class="muted">Noch keine Fortschrittsmessung eingetragen.</p>`}
     </div>
-    <div class="card" id="customProgressSection">
-      <h2>Eigene Fortschrittswerte hinzufügen</h2>
-      <p class="muted">Lege beliebig viele eigene Werte an, zum Beispiel Laufzeit, Schwimmstrecke oder Medizinballwurf.</p>
-      <div class="set-grid">
-        <div class="field"><label for="customProgressDate">Datum</label><input id="customProgressDate" type="date" value="${todayISO()}"></div>
-        <div class="field"><label for="customProgressName">Messwert</label><input id="customProgressName" type="text" maxlength="60" placeholder="z. B. Schwimmstrecke"></div>
-        <div class="field"><label for="customProgressValue">Ergebnis</label><input id="customProgressValue" type="text" inputmode="decimal" maxlength="40" placeholder="z. B. 200"></div>
-        <div class="field"><label for="customProgressUnit">Einheit</label><input id="customProgressUnit" type="text" maxlength="20" placeholder="z. B. Meter oder Sekunden"></div>
-      </div>
-      <div class="field" style="margin-top:10px"><label for="customProgressNote">Notiz (optional)</label><input id="customProgressNote" type="text" maxlength="160" placeholder="Zusätzliche Details"></div>
-      <div class="action-row"><button class="button" id="addCustomProgress">Eigenen Wert hinzufügen</button></div>
+    <div class="card">
+      <h2>Zusätzliche Fortschrittswerte</h2>
       <div style="margin-top:14px">
         ${customProgress.length ? customProgress.map(entry => `
           <div class="card" style="padding:12px">
@@ -405,7 +400,12 @@ function safety() {
     <div class="card health-note">
       <h2>Apple Health und Apple Fitness</h2>
       <p>Eine normale Website kann aus Sicherheitsgründen nicht direkt in Apple Health oder den Trainingsdatensatz der Apple Watch schreiben. Zeichne Kraft-, Lauf- und Schwimmtraining daher weiterhin in der Apple Watch-Fitness-App auf.</p>
-      <p><strong>Verknüpfung:</strong> Dafür wäre eine native iOS-App mit HealthKit nötig. In dieser PWA kannst du Gewichte und Übungswerte sichern und exportieren.</p>
+      <p><strong>In der nativen iPhone-App:</strong> HealthKit kann nach deiner Zustimmung das letzte Gewicht einlesen oder einen Gewichtseintrag an Apple Health übertragen.</p>
+      <div class="action-row">
+        <button class="button" id="healthAuthorize">Apple Health verbinden</button>
+        <button class="button secondary" id="healthReadWeight">Letztes Gewicht importieren</button>
+      </div>
+      <div class="action-row"><button class="button secondary" id="healthWriteWeight">Letztes Gewicht an Health senden</button></div>
       <div class="action-row"><button class="button" id="exportData">Daten exportieren</button></div>
     </div>
   `;
@@ -498,6 +498,45 @@ function escapeHTML(value) {
 function weekdayName(day) {
   return ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][Number(day)] || "Unbekannt";
 }
+
+function postNativeMessage(message) {
+  const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeBridge;
+  if (!bridge) return false;
+  bridge.postMessage(message);
+  return true;
+}
+
+function syncNativeReminders(reminders = read("reminders",[])) {
+  postNativeMessage({type:"notifications.schedule",reminders});
+}
+
+window.addEventListener("feuerwehr-native-result", event => {
+  const result = event.detail || {};
+  if (result.error) {
+    toast(result.error);
+    return;
+  }
+  if (result.type === "health.latestWeight" && Number.isFinite(Number(result.weightKg))) {
+    const weights = read("weights",{});
+    weights[result.date || todayISO()] = Number(result.weightKg);
+    save("weights",weights);
+    toast(`Apple-Health-Gewicht ${result.weightKg} kg übernommen`);
+    router();
+  } else if (result.type === "health.saveWeight") {
+    toast("Gewicht an Apple Health übertragen");
+  } else if (result.type === "health.authorization") {
+    toast("Apple-Health-Zugriff wurde angefragt");
+  } else if (result.type === "notifications.permission") {
+    if (result.granted) {
+      toast("iPhone-Mitteilungen erlaubt");
+      syncNativeReminders();
+    } else {
+      toast("iPhone-Mitteilungen wurden nicht erlaubt");
+    }
+  } else if (result.type === "notifications.scheduled") {
+    toast("iPhone-Erinnerungen aktualisiert");
+  }
+});
 
 function bindPageEvents() {
   document.querySelectorAll(".weight-input").forEach(input => input.addEventListener("input", () => {}));
@@ -613,6 +652,10 @@ function bindPageEvents() {
 
   const enableNotifications = document.querySelector("#enableNotifications");
   if (enableNotifications) enableNotifications.addEventListener("click", async () => {
+    if (postNativeMessage({type:"notifications.requestPermission"})) {
+      toast("iPhone-Mitteilungen werden eingerichtet.");
+      return;
+    }
     if (!("Notification" in window)) {
       toast("Benachrichtigungen werden von diesem Browser nicht unterstützt.");
       return;
@@ -633,19 +676,41 @@ function bindPageEvents() {
     const reminders = read("reminders",[]);
     reminders.push(reminder);
     save("reminders",reminders);
+    syncNativeReminders(reminders);
     location.reload();
   });
   document.querySelectorAll("[data-reminder-toggle]").forEach(input => input.addEventListener("change", () => {
     const reminders = read("reminders",[]);
     reminders[Number(input.dataset.reminderToggle)].enabled = input.checked;
     save("reminders",reminders);
+    syncNativeReminders(reminders);
   }));
   document.querySelectorAll("[data-reminder-delete]").forEach(button => button.addEventListener("click", () => {
     const reminders = read("reminders",[]);
     reminders.splice(Number(button.dataset.reminderDelete),1);
     save("reminders",reminders);
+    syncNativeReminders(reminders);
     location.reload();
   }));
+  const healthAuthorize = document.querySelector("#healthAuthorize");
+  if (healthAuthorize) healthAuthorize.addEventListener("click", () => {
+    if (!postNativeMessage({type:"health.authorize"})) toast("HealthKit ist nur in der nativen iPhone-App verfügbar.");
+  });
+  const healthReadWeight = document.querySelector("#healthReadWeight");
+  if (healthReadWeight) healthReadWeight.addEventListener("click", () => {
+    if (!postNativeMessage({type:"health.latestWeight"})) toast("Apple-Health-Import ist nur in der nativen iPhone-App verfügbar.");
+  });
+  const healthWriteWeight = document.querySelector("#healthWriteWeight");
+  if (healthWriteWeight) healthWriteWeight.addEventListener("click", () => {
+    const weights = read("weights",{});
+    const latest = Object.entries(weights)
+      .filter(([,value]) => value !== undefined && value !== null && value !== "")
+      .sort(([dateA],[dateB]) => dateB.localeCompare(dateA))[0];
+    if (!latest) { toast("Noch kein Gewicht gespeichert."); return; }
+    if (!postNativeMessage({type:"health.saveWeight",date:latest[0],weightKg:Number(latest[1])})) {
+      toast("Apple-Health-Export ist nur in der nativen iPhone-App verfügbar.");
+    }
+  });
   const saveWeights = document.querySelector("#saveWeights");
   if (saveWeights) saveWeights.addEventListener("click", () => {
     const weights = read("weights", {});
@@ -681,6 +746,10 @@ function bindPageEvents() {
   if (addProgressEntry) addProgressEntry.addEventListener("click", () => {
     const date = document.querySelector("#progressDate").value;
     const weightRaw = document.querySelector("#progressWeight").value;
+    const customName = document.querySelector("#customProgressName").value.trim();
+    const customValue = document.querySelector("#customProgressValue").value.trim();
+    const customUnit = document.querySelector("#customProgressUnit").value.trim();
+    const customNote = document.querySelector("#customProgressNote").value.trim();
     const metricFields = {
       waist:["progressWaist","Bauchumfang"],
       pushups:["progressPushups","Liegestütze"],
@@ -703,7 +772,12 @@ function bindPageEvents() {
       }
       measurementValues[key] = value;
     }
-    if (weightRaw === "" && Object.keys(measurementValues).length === 0) {
+    if ((customName && !customValue) || (!customName && customValue)) {
+      toast("Für einen eigenen Wert bitte Messwert und Ergebnis ausfüllen.");
+      return;
+    }
+    const hasCustomEntry = Boolean(customName && customValue);
+    if (weightRaw === "" && Object.keys(measurementValues).length === 0 && !hasCustomEntry) {
       toast("Bitte mindestens einen Fortschrittswert eintragen.");
       return;
     }
@@ -722,27 +796,19 @@ function bindPageEvents() {
     const measurements = read("measurements",{});
     measurements[date] = {...(measurements[date] || {}),...measurementValues};
     save("measurements",measurements);
-    toast("Fortschrittsmessung gespeichert");
-    router();
-  });
-  const addCustomProgress = document.querySelector("#addCustomProgress");
-  if (addCustomProgress) addCustomProgress.addEventListener("click", () => {
-    const date = document.querySelector("#customProgressDate").value;
-    const name = document.querySelector("#customProgressName").value.trim();
-    const value = document.querySelector("#customProgressValue").value.trim();
-    const unit = document.querySelector("#customProgressUnit").value.trim();
-    const note = document.querySelector("#customProgressNote").value.trim();
-    if (!date || !name || !value) {
-      toast("Bitte Datum, Messwert und Ergebnis ausfüllen.");
-      return;
+    if (hasCustomEntry) {
+      const entries = read("customProgress",[]);
+      entries.push({
+        id:`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`,
+        date,
+        name:customName,
+        value:customValue,
+        unit:customUnit,
+        note:customNote
+      });
+      save("customProgress",entries);
     }
-    const entries = read("customProgress",[]);
-    entries.push({
-      id:`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`,
-      date,name,value,unit,note
-    });
-    save("customProgress",entries);
-    toast("Eigener Fortschrittswert hinzugefügt");
+    toast("Fortschrittsmessung gespeichert");
     router();
   });
   document.querySelectorAll("[data-custom-progress-delete]").forEach(button => button.addEventListener("click", () => {

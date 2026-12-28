@@ -19,3 +19,7 @@ Erinnerungen werden auf dem Gerät gespeichert. Im aktuellen Stand werden Browse
 Trainings- und Gewichtsdaten bleiben im lokalen Browser-Speicher. „Daten verwalten“ bietet JSON-Export und -Import für Geräte- und URL-Wechsel. GitHub Pages synchronisiert keine persönlichen Daten.
 
 Die PWA kann Apple Health nicht direkt beschreiben. Apple erlaubt Gesundheitsdatenzugriff nur über HealthKit in einer nativen iOS-App. Trainings-, Lauf- und Schwimmdaten können weiterhin mit Apple Fitness aufgezeichnet werden.
+
+## Native iPhone-App
+
+Ein Xcode-Projekt mit HealthKit- und nativen iPhone-Erinnerungen liegt unter [`ios/`](ios/README.md). Es benötigt macOS, Xcode und Apple-Signierung; ein `.ipa` lässt sich nicht auf GitHub Pages bauen.
