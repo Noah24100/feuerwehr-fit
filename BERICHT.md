@@ -9,6 +9,7 @@ Die Feuerwehr-Fit-PWA enthält:
 - Ausdauer-, Schwimm- und Testanforderungen
 - Gewichtstracking, Messungen und Fortschritt
 - Freie Fortschrittsmessungen mit Datum, Gewicht, Bauchumfang, Liegestützen, Hängezeit und 2-km-Zeit
+- Beliebig viele eigene Fortschrittswerte mit Name, Datum, Ergebnis, Einheit und optionaler Notiz
 - Eigenes Datum und Gewicht für zusätzliche Gewichtsmessungen
 - Lokale Trainingshistorie
 - Screenshot-Upload für Weight Watchers, Apple Health und Trainings-Apps

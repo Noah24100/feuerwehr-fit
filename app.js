@@ -278,6 +278,7 @@ function progressPage() {
   const logs = read("trainingLogs", {});
   const measurementKeys = ["2027-01-01","2027-01-29","2027-02-26"];
   const measurements = read("measurements", {});
+  const customProgress = read("customProgress", []).slice().sort((a,b) => b.date.localeCompare(a.date));
   const doneDates = Object.keys(logs).sort();
   const measurementDates = [...new Set([...measurementKeys,...Object.keys(measurements),...Object.keys(weights)])]
     .filter(date => {
@@ -329,6 +330,28 @@ function progressPage() {
           </tr>`;
         }).join("")}</tbody>
       </table></div>` : `<p class="muted">Noch keine Fortschrittsmessung eingetragen.</p>`}
+    </div>
+    <div class="card">
+      <h2>Eigene Fortschrittswerte hinzufügen</h2>
+      <p class="muted">Lege beliebig viele eigene Werte an, zum Beispiel Laufzeit, Schwimmstrecke oder Medizinballwurf.</p>
+      <div class="set-grid">
+        <div class="field"><label for="customProgressDate">Datum</label><input id="customProgressDate" type="date" value="${todayISO()}"></div>
+        <div class="field"><label for="customProgressName">Messwert</label><input id="customProgressName" type="text" maxlength="60" placeholder="z. B. Schwimmstrecke"></div>
+        <div class="field"><label for="customProgressValue">Ergebnis</label><input id="customProgressValue" type="text" inputmode="decimal" maxlength="40" placeholder="z. B. 200"></div>
+        <div class="field"><label for="customProgressUnit">Einheit</label><input id="customProgressUnit" type="text" maxlength="20" placeholder="z. B. Meter oder Sekunden"></div>
+      </div>
+      <div class="field" style="margin-top:10px"><label for="customProgressNote">Notiz (optional)</label><input id="customProgressNote" type="text" maxlength="160" placeholder="Zusätzliche Details"></div>
+      <div class="action-row"><button class="button" id="addCustomProgress">Eigenen Wert hinzufügen</button></div>
+      <div style="margin-top:14px">
+        ${customProgress.length ? customProgress.map(entry => `
+          <div class="card" style="padding:12px">
+            <div class="check-row" style="justify-content:space-between">
+              <span><strong>${escapeHTML(entry.name)}</strong> · ${escapeHTML(entry.value)} ${escapeHTML(entry.unit || "")}<br><span class="muted">${deDate(entry.date)}${entry.note ? ` · ${escapeHTML(entry.note)}` : ""}</span></span>
+              <button class="button secondary small" data-custom-progress-delete="${escapeHTML(entry.id)}">Löschen</button>
+            </div>
+          </div>
+        `).join("") : `<p class="muted">Noch keine eigenen Werte hinzugefügt.</p>`}
+      </div>
     </div>
     <div class="card">
       <h2>Trainingshistorie</h2>
@@ -697,6 +720,32 @@ function bindPageEvents() {
     toast("Fortschrittsmessung gespeichert");
     router();
   });
+  const addCustomProgress = document.querySelector("#addCustomProgress");
+  if (addCustomProgress) addCustomProgress.addEventListener("click", () => {
+    const date = document.querySelector("#customProgressDate").value;
+    const name = document.querySelector("#customProgressName").value.trim();
+    const value = document.querySelector("#customProgressValue").value.trim();
+    const unit = document.querySelector("#customProgressUnit").value.trim();
+    const note = document.querySelector("#customProgressNote").value.trim();
+    if (!date || !name || !value) {
+      toast("Bitte Datum, Messwert und Ergebnis ausfüllen.");
+      return;
+    }
+    const entries = read("customProgress",[]);
+    entries.push({
+      id:`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`,
+      date,name,value,unit,note
+    });
+    save("customProgress",entries);
+    toast("Eigener Fortschrittswert hinzugefügt");
+    router();
+  });
+  document.querySelectorAll("[data-custom-progress-delete]").forEach(button => button.addEventListener("click", () => {
+    const id = button.dataset.customProgressDelete;
+    save("customProgress",read("customProgress",[]).filter(entry => entry.id !== id));
+    toast("Fortschrittswert gelöscht");
+    router();
+  }));
   const exportData = document.querySelector("#exportData");
   if (exportData) exportData.addEventListener("click", () => {
     const data = {
@@ -706,7 +755,8 @@ function bindPageEvents() {
       trainingA: read("training-A",{}),
       trainingB: read("training-B",{}),
       trainingC: read("training-C",{}),
-      reminders: read("reminders",[])
+      reminders: read("reminders",[]),
+      customProgress: read("customProgress",[])
     };
     const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
     const url = URL.createObjectURL(blob);
@@ -727,7 +777,8 @@ function bindPageEvents() {
         trainingA:"training-A",
         trainingB:"training-B",
         trainingC:"training-C",
-        reminders:"reminders"
+        reminders:"reminders",
+        customProgress:"customProgress"
       };
       const valid = Object.keys(mapping).some(key => data[key] && typeof data[key] === "object");
       if (!valid) throw new Error("Die Datei enthält keine erkannten Feuerwehr-Fit-Daten.");
