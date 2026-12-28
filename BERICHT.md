@@ -8,6 +8,7 @@ Die Feuerwehr-Fit-PWA enthält:
 - Tag A, B und C mit Hantelübungen und Calisthenics
 - Ausdauer-, Schwimm- und Testanforderungen
 - Gewichtstracking, Messungen und Fortschritt
+- Freie Fortschrittsmessungen mit Datum, Gewicht, Bauchumfang, Liegestützen, Hängezeit und 2-km-Zeit
 - Eigenes Datum und Gewicht für zusätzliche Gewichtsmessungen
 - Lokale Trainingshistorie
 - Screenshot-Upload für Weight Watchers, Apple Health und Trainings-Apps

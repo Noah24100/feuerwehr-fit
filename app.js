@@ -278,9 +278,18 @@ function progressPage() {
   const logs = read("trainingLogs", {});
   const measurementKeys = ["2027-01-01","2027-01-29","2027-02-26"];
   const measurements = read("measurements", {});
-  const logEntries = Object.entries(logs);
-  const doneDates = logEntries.map(([date])=>date).sort();
-  const currentWeek = setWeek(new Date());
+  const doneDates = Object.keys(logs).sort();
+  const measurementDates = [...new Set([...measurementKeys,...Object.keys(measurements),...Object.keys(weights)])]
+    .filter(date => {
+      const values = measurements[date] || {};
+      return (weights[date] !== undefined && weights[date] !== "") ||
+        Object.values(values).some(value => value !== undefined && value !== null && value !== "");
+    })
+    .sort((a,b) => b.localeCompare(a));
+  const displayMetric = (value,suffix="") =>
+    value !== undefined && value !== null && value !== ""
+      ? `${escapeHTML(value)}${suffix}`
+      : "–";
   return `
     <div class="page-head"><div><p class="eyebrow">Übersicht</p><h1>Fortschritt</h1></div></div>
     <div class="grid">
@@ -292,16 +301,34 @@ function progressPage() {
       ${weightChart(weights)}
     </div>
     <div class="card">
-      <h2>Messungen am 01.01., 29.01. und 26.02.</h2>
-      ${measurementKeys.map((date,i)=>`
-        <h3>${["01.01.","29.01.","26.02."][i]}</h3>
-        <div class="set-grid">
-          ${[
-            ["waist","Bauchumfang (cm)"],["pushups","Erhöhte Liegestütze"],["hang","Hängezeit (Sek.)"],["walk","2 km Gehen (Min.)"]
-          ].map(([field,label])=>`<div class="field"><label>${label}</label><input type="text" inputmode="decimal" data-measure="${date}" data-field="${field}" value="${(measurements[date]||{})[field]||""}"></div>`).join("")}
-        </div>
-      `).join("")}
-      <div class="action-row"><button class="button" id="saveMeasurements">Messwerte speichern</button></div>
+      <h2>Fortschrittsmessung hinzufügen</h2>
+      <p class="muted">Trage jederzeit neue Werte ein. Ein Datum kann später erneut bearbeitet werden.</p>
+      <div class="set-grid">
+        <div class="field"><label for="progressDate">Datum</label><input id="progressDate" type="date" value="${todayISO()}"></div>
+        <div class="field"><label for="progressWeight">Gewicht (kg)</label><input id="progressWeight" type="number" inputmode="decimal" min="40" max="300" step="0.1" placeholder="optional"></div>
+        <div class="field"><label for="progressWaist">Bauchumfang (cm)</label><input id="progressWaist" type="number" inputmode="decimal" min="0" step="0.1" placeholder="optional"></div>
+        <div class="field"><label for="progressPushups">Erhöhte Liegestütze</label><input id="progressPushups" type="number" inputmode="numeric" min="0" step="1" placeholder="optional"></div>
+        <div class="field"><label for="progressHang">Hängezeit (Sek.)</label><input id="progressHang" type="number" inputmode="decimal" min="0" step="0.1" placeholder="optional"></div>
+        <div class="field"><label for="progressWalk">2 km Gehen (Min.)</label><input id="progressWalk" type="number" inputmode="decimal" min="0" step="0.1" placeholder="optional"></div>
+      </div>
+      <div class="action-row"><button class="button" id="addProgressEntry">Fortschritt speichern</button></div>
+    </div>
+    <div class="card">
+      <h2>Erfasste Fortschrittswerte</h2>
+      ${measurementDates.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>Datum</th><th>Gewicht</th><th>Bauch</th><th>Liegestütze</th><th>Hängezeit</th><th>2 km</th></tr></thead>
+        <tbody>${measurementDates.map(date => {
+          const values = measurements[date] || {};
+          return `<tr>
+            <td>${deDate(date)}</td>
+            <td>${displayMetric(weights[date]," kg")}</td>
+            <td>${displayMetric(values.waist," cm")}</td>
+            <td>${displayMetric(values.pushups)}</td>
+            <td>${displayMetric(values.hang," s")}</td>
+            <td>${displayMetric(values.walk," min")}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table></div>` : `<p class="muted">Noch keine Fortschrittsmessung eingetragen.</p>`}
     </div>
     <div class="card">
       <h2>Trainingshistorie</h2>
@@ -622,14 +649,53 @@ function bindPageEvents() {
   });
   const printButton = document.querySelector("#savePdf");
   if (printButton) printButton.addEventListener("click", () => window.print());
-  const saveMeasurements = document.querySelector("#saveMeasurements");
-  if (saveMeasurements) saveMeasurements.addEventListener("click", () => {
-    const values = read("measurements",{});
-    document.querySelectorAll("[data-measure]").forEach(input => {
-      values[input.dataset.measure] = values[input.dataset.measure] || {};
-      values[input.dataset.measure][input.dataset.field] = input.value;
-    });
-    save("measurements",values); toast("Messwerte gespeichert");
+  const addProgressEntry = document.querySelector("#addProgressEntry");
+  if (addProgressEntry) addProgressEntry.addEventListener("click", () => {
+    const date = document.querySelector("#progressDate").value;
+    const weightRaw = document.querySelector("#progressWeight").value;
+    const metricFields = {
+      waist:["progressWaist","Bauchumfang"],
+      pushups:["progressPushups","Liegestütze"],
+      hang:["progressHang","Hängezeit"],
+      walk:["progressWalk","2-km-Zeit"]
+    };
+    if (!date) {
+      toast("Bitte ein Datum auswählen.");
+      return;
+    }
+
+    const measurementValues = {};
+    for (const [key,[id,label]] of Object.entries(metricFields)) {
+      const raw = document.querySelector(`#${id}`).value;
+      if (raw === "") continue;
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < 0) {
+        toast(`${label}: bitte einen gültigen Wert eingeben.`);
+        return;
+      }
+      measurementValues[key] = value;
+    }
+    if (weightRaw === "" && Object.keys(measurementValues).length === 0) {
+      toast("Bitte mindestens einen Fortschrittswert eintragen.");
+      return;
+    }
+
+    if (weightRaw !== "") {
+      const weight = Number(weightRaw);
+      if (!Number.isFinite(weight) || weight < 40 || weight > 300) {
+        toast("Bitte ein gültiges Gewicht zwischen 40 und 300 kg eingeben.");
+        return;
+      }
+      const weights = read("weights",{});
+      weights[date] = weight;
+      save("weights",weights);
+    }
+
+    const measurements = read("measurements",{});
+    measurements[date] = {...(measurements[date] || {}),...measurementValues};
+    save("measurements",measurements);
+    toast("Fortschrittsmessung gespeichert");
+    router();
   });
   const exportData = document.querySelector("#exportData");
   if (exportData) exportData.addEventListener("click", () => {
