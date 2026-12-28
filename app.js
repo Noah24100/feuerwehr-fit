@@ -639,7 +639,8 @@ function bindPageEvents() {
       trainingLogs: read("trainingLogs",{}),
       trainingA: read("training-A",{}),
       trainingB: read("training-B",{}),
-      trainingC: read("training-C",{})
+      trainingC: read("training-C",{}),
+      reminders: read("reminders",[])
     };
     const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
     const url = URL.createObjectURL(blob);
