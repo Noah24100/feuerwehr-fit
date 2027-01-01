@@ -19,6 +19,8 @@ Eine bereits installierbare `.ipa` kann in dieser Windows-Umgebung nicht erstell
 
 - HealthKit fragt explizit um Berechtigung und kann den jüngsten Körpergewichtseintrag lesen oder einen gespeicherten Gewichtseintrag an Apple Health schreiben.
 - Individuelle Erinnerungen werden als wiederkehrende lokale iPhone-Mitteilungen geplant und funktionieren auch, wenn die App geschlossen ist.
-- Die WebView akzeptiert native Nachrichten nur aus `https://noah24100.github.io`.
+- Die WebView akzeptiert native Nachrichten nur von der Feuerwehr-Fit-Seite unter `https://noah24100.github.io/feuerwehr-fit/`.
 
 Die App lädt die Website aus dem Internet. Trainingsdaten werden lokal im Speicher der iOS-App abgelegt und nicht in eine eigene Cloud synchronisiert. Dieser Speicher ist vom Safari-Speicher getrennt; Daten aus Safari werden nicht automatisch in die App übernommen.
+
+Die Datenschutzhinweise der Website sind unter `https://noah24100.github.io/feuerwehr-fit/#/datenschutz` erreichbar. Vor einer App-Store-Veröffentlichung müssen dort Anbieter- und Kontaktangaben ergänzt und die Hinweise rechtlich geprüft werden.

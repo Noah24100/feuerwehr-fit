@@ -53,6 +53,8 @@ private struct FeuerwehrWebsite: UIViewRepresentable {
             guard message.frameInfo.isMainFrame,
                   message.frameInfo.securityOrigin.host == "noah24100.github.io",
                   message.frameInfo.securityOrigin.protocol == "https",
+                  let frameURL = message.frameInfo.request.url,
+                  isTrustedPage(frameURL),
                   let body = message.body as? [String: Any] else {
                 return
             }
@@ -68,7 +70,7 @@ private struct FeuerwehrWebsite: UIViewRepresentable {
                 decisionHandler(.cancel)
                 return
             }
-            if url.scheme == "https", url.host == "noah24100.github.io" {
+            if isTrustedPage(url) {
                 decisionHandler(.allow)
             } else if navigationAction.navigationType == .linkActivated {
                 UIApplication.shared.open(url)
@@ -76,6 +78,11 @@ private struct FeuerwehrWebsite: UIViewRepresentable {
             } else {
                 decisionHandler(.cancel)
             }
+        }
+
+        private func isTrustedPage(_ url: URL) -> Bool {
+            guard url.scheme == "https", url.host == "noah24100.github.io" else { return false }
+            return ["/feuerwehr-fit", "/feuerwehr-fit/", "/feuerwehr-fit/index.html"].contains(url.path)
         }
     }
 }

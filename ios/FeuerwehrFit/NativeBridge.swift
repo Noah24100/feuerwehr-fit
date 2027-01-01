@@ -37,7 +37,7 @@ final class NativeBridge: ObservableObject {
         }
 
         let shareTypes: Set<HKSampleType> = [bodyMassType]
-        let readTypes: Set<HKObjectType> = [bodyMassType, HKObjectType.workoutType()]
+        let readTypes: Set<HKObjectType> = [bodyMassType]
         Task {
             do {
                 try await healthStore.requestAuthorization(toShare: shareTypes, read: readTypes)
@@ -67,7 +67,7 @@ final class NativeBridge: ObservableObject {
                 return
             }
             guard let sample = samples?.first as? HKQuantitySample else {
-                self.send(type: "health.latestWeight", ["error": "Apple Health enthält noch keinen Gewichtseintrag."])
+                self.send(type: "health.latestWeight", ["error": "Es ist kein Gewicht abrufbar. HealthKit macht fehlende Leseberechtigung und fehlende Datensätze absichtlich ununterscheidbar."])
                 return
             }
             let weight = sample.quantity.doubleValue(for: .gramUnit(with: .kilo))
@@ -80,14 +80,23 @@ final class NativeBridge: ObservableObject {
     }
 
     private func saveWeight(_ message: [String: Any]) {
+        let dateString = message["date"] as? String
+        let parsedDate = dateString.flatMap { text -> Date? in
+            guard let date = Self.dayFormatter.date(from: text),
+                  Self.dayFormatter.string(from: date) == text else {
+                return nil
+            }
+            return date
+        }
         guard HKHealthStore.isHealthDataAvailable(),
               let bodyMassType,
               let weight = message["weightKg"] as? Double,
-              (40...300).contains(weight) else {
-            send(type: "health.saveWeight", ["error": "Der Gewichtswert ist ungültig oder HealthKit nicht verfügbar."])
+              weight.isFinite,
+              (40...300).contains(weight),
+              let date = parsedDate else {
+            send(type: "health.saveWeight", ["error": "Der Gewichts- oder Datumswert ist ungültig oder HealthKit nicht verfügbar."])
             return
         }
-        let date = (message["date"] as? String).flatMap(Self.dayFormatter.date(from:)) ?? Date()
         let quantity = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: weight)
         let sample = HKQuantitySample(type: bodyMassType, quantity: quantity, start: date, end: date)
         healthStore.save(sample) { [weak self] success, error in
@@ -116,52 +125,85 @@ final class NativeBridge: ObservableObject {
             guard let self else { return }
             guard settings.authorizationStatus == .authorized ||
                     settings.authorizationStatus == .provisional else {
+                self.send(type: "notifications.scheduled", ["error": "Bitte erlaube Mitteilungen in den iPhone-Einstellungen."])
                 return
             }
+            let active = reminders.filter { ($0["enabled"] as? Bool) == true }
+            guard active.count <= 60 else {
+                self.send(type: "notifications.scheduled", ["error": "Es können höchstens 60 aktive Erinnerungen geplant werden."])
+                return
+            }
+
+            var scheduled: [(String, String, DateComponents, String)] = []
+            for reminder in active {
+                guard let title = reminder["title"] as? String,
+                      !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      title.count <= 100,
+                      let message = reminder["message"] as? String,
+                      message.count <= 250,
+                      let time = reminder["time"] as? String else {
+                    self.send(type: "notifications.scheduled", ["error": "Eine Erinnerung enthält ungültige Angaben."])
+                    return
+                }
+                let parts = time.split(separator: ":").compactMap { Int($0) }
+                guard parts.count == 2, (0...23).contains(parts[0]), (0...59).contains(parts[1]) else {
+                    self.send(type: "notifications.scheduled", ["error": "Eine Erinnerung enthält eine ungültige Uhrzeit."])
+                    return
+                }
+
+                let day = reminder["day"] as? String ?? "*"
+                var components = DateComponents()
+                components.hour = parts[0]
+                components.minute = parts[1]
+                if day != "*" {
+                    guard let weekday = Int(day), (0...6).contains(weekday) else {
+                        self.send(type: "notifications.scheduled", ["error": "Eine Erinnerung enthält einen ungültigen Wochentag."])
+                        return
+                    }
+                    components.weekday = weekday == 0 ? 1 : weekday + 1
+                }
+                scheduled.append((title, message, components, "\(day)-\(time)"))
+            }
+
             self.notificationCenter.getPendingNotificationRequests { requests in
                 let oldIds = requests.map(\.identifier).filter { $0.hasPrefix("feuerwehr-fit-reminder-") }
                 self.notificationCenter.removePendingNotificationRequests(withIdentifiers: oldIds)
+                let group = DispatchGroup()
+                let lock = NSLock()
+                var schedulingError: String?
 
-                let active = reminders.filter { ($0["enabled"] as? Bool) == true }
-                guard active.count <= 60 else {
-                    self.send(type: "notifications.scheduled", ["error": "Es können höchstens 60 aktive Erinnerungen geplant werden."])
-                    return
-                }
-                for (index, reminder) in active.enumerated() {
-                    guard let title = reminder["title"] as? String,
-                          let message = reminder["message"] as? String,
-                          let time = reminder["time"] as? String else {
-                        continue
-                    }
-                    let parts = time.split(separator: ":").compactMap { Int($0) }
-                    guard parts.count == 2, (0...23).contains(parts[0]), (0...59).contains(parts[1]) else {
-                        continue
-                    }
-
-                    var components = DateComponents()
-                    components.hour = parts[0]
-                    components.minute = parts[1]
-                    if let day = reminder["day"] as? String, day != "*", let weekday = Int(day) {
-                        components.weekday = weekday == 0 ? 1 : weekday + 1
-                    }
-
+                for (index, reminder) in scheduled.enumerated() {
                     let content = UNMutableNotificationContent()
-                    content.title = title
-                    content.body = message
+                    content.title = reminder.0
+                    content.body = reminder.1
                     content.sound = .default
-                    let key = "\(index)-\(reminder["day"] as? String ?? "*")-\(time)"
                     let request = UNNotificationRequest(
-                        identifier: "feuerwehr-fit-reminder-\(key)",
+                        identifier: "feuerwehr-fit-reminder-\(index)-\(reminder.3)",
                         content: content,
-                        trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+                        trigger: UNCalendarNotificationTrigger(dateMatching: reminder.2, repeats: true)
                     )
-                    self.notificationCenter.add(request) { [weak self] error in
+                    group.enter()
+                    self.notificationCenter.add(request) { error in
                         if let error {
-                            self?.send(type: "notifications.scheduled", ["error": "Erinnerung konnte nicht geplant werden: \(error.localizedDescription)"])
+                            lock.lock()
+                            if schedulingError == nil {
+                                schedulingError = "Erinnerung konnte nicht geplant werden: \(error.localizedDescription)"
+                            }
+                            lock.unlock()
                         }
+                        group.leave()
                     }
                 }
-                self.send(type: "notifications.scheduled", ["count": active.count])
+                group.notify(queue: .main) {
+                    lock.lock()
+                    let error = schedulingError
+                    lock.unlock()
+                    if let error {
+                        self.send(type: "notifications.scheduled", ["error": error])
+                    } else {
+                        self.send(type: "notifications.scheduled", ["count": scheduled.count])
+                    }
+                }
             }
         }
     }
@@ -187,6 +229,7 @@ final class NativeBridge: ObservableObject {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone.current
         formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
         return formatter
     }()
 }
