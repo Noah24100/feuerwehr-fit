@@ -16,12 +16,12 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <button class="icon-button" id="menuButton" aria-label="Menü öffnen">☰</button>
+      <button class="icon-button" id="menuButton" aria-label="Menü öffnen" aria-controls="sidebar" aria-expanded="false">☰</button>
       <a class="brand" href="#/"><span class="brand-mark">FF</span><span>Feuerwehr Fit</span></a>
       <button class="icon-button" id="todayButton" aria-label="Zum heutigen Training">Heute</button>
     </header>
 
-    <aside class="sidebar" id="sidebar" aria-label="Hauptnavigation">
+    <aside class="sidebar" id="sidebar" aria-label="Hauptnavigation" inert>
       <nav id="mainNav"></nav>
     </aside>
     <div class="overlay" id="overlay"></div>

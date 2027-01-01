@@ -26,6 +26,8 @@
 	<string>Feuerwehr Fit liest dein Gewicht aus Apple Health, wenn du den Import auswählst.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Feuerwehr Fit speichert dein Gewicht in Apple Health, wenn du den Export auswählst.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Feuerwehr Fit verwendet die Kamera nur, wenn du in der Screenshot-Auswertung „Foto aufnehmen“ wählst.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

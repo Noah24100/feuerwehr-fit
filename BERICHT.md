@@ -6,12 +6,14 @@ Die Feuerwehr-Fit-PWA enthält:
 
 - Dunkles iPhone-Design und separate Seiten für alle Trainingsbereiche
 - Tag A, B und C mit Hantelübungen und Calisthenics
-- Ausdauer-, Schwimm- und Testanforderungen
+- 8-Wochen-Ausdaueraufbau und abgestufter 90-Minuten-Schwimmplan aus dem bereitgestellten Trainingsplan
+- 365-Tage-Liegestütz-Challenge (2027: Tagesziel 1 bis 365), mit gespeichertem Tagesfortschritt und Sicherung per Export/Import
+- Getrennte Kameraaufnahme und Bildauswahl für Screenshot-Auswertungen
 - Gewichtstracking, Messungen und Fortschritt
 - Freie Fortschrittsmessungen mit Datum, Gewicht, Bauchumfang, Liegestützen, Hängezeit und 2-km-Zeit
 - Beliebig viele eigene Fortschrittswerte mit Name, Datum, Ergebnis, Einheit und optionaler Notiz
 - Standard- und benutzerdefinierte Werte werden jetzt in einem einzigen Fortschrittsformular erfasst
-- Der Direkt-Button springt zum Formular; der Service Worker ersetzt alte App-Caches automatisch
+- Der Direkt-Button springt zum Formular; der Service Worker lädt neue App-Dateien netzwerkpriorisiert und nutzt den Cache offline
 - Native SwiftUI-iOS-Projektquelle mit HealthKit-Gewichtsimport/-export und iOS-Erinnerungsplanung
 - Eigenes Datum und Gewicht für zusätzliche Gewichtsmessungen
 - Lokale Trainingshistorie
@@ -20,11 +22,12 @@ Die Feuerwehr-Fit-PWA enthält:
 - Individuelle Erinnerungen mit Uhrzeit und Wochentag
 - Browser-Benachrichtigungen
 - JSON-Export der erfassten Daten
-- JSON-Import für den Umzug von der alten IP-Adresse zur stabilen GitHub-Pages-Adresse
+- Validierter, wiederholbarer JSON-Import für den Umzug zwischen Website-URLs und Geräten
+- Datenschutzhinweise zur lokalen Datenspeicherung, HealthKit und Screenshot-Übertragung
 
 ## Überarbeiteter Plan
 
-Der aktualisierte Trainingsplan ist vollständig eingebaut, einschließlich der Calisthenics-Übungen und der Progressionshinweise.
+Der Trainingsplan ist mit den Calisthenics-Übungen, Progressionshinweisen, Wochenstruktur und Schwimmblöcken aus der PDF abgestimmt. Die 2027-Liegestütz-Challenge und zwei explizite Fotoaktionen sind ergänzt.
 
 ## Plattformgrenzen
 
@@ -34,11 +37,13 @@ Der aktualisierte Trainingsplan ist vollständig eingebaut, einschließlich der 
 - Die iOS-Quelle wurde in dieser Windows-Umgebung nicht mit Xcode gebaut oder signiert; dafür sind Mac, Xcode und ein Apple-Entwicklerteam erforderlich.
 - Apple Health und Apple Fitness können von einer PWA nicht direkt verändert oder mit Daten beschrieben werden. Dafür ist eine native iOS-App mit HealthKit notwendig.
 - Screenshot-Auswertung benötigt einen konfigurierten KI-Vision-Endpunkt und einen API-Schlüssel.
-- Lokale Erinnerungen hängen vom iOS-Hintergrundverhalten ab. Zuverlässiger Push-Betrieb bei geschlossener PWA erfordert ein Web-Push-Backend.
+- Browser-Erinnerungen laufen nur bei aktiver Website; die native iOS-App plant lokale Mitteilungen. Web Push für iOS-Home-Screen-Apps ist nicht implementiert und würde Nutzerfreigabe, Subscription und Push-Server erfordern.
+- Die lokale Webspeicherung ist ursprungsgebunden, nicht geräteübergreifend synchronisiert und für Geheimnisse ungeeignet. JSON-Exporte enthalten persönliche Messwerte.
 
-## Geprüfte Punkte
+## Aktuelle Prüfungen
 
-- JavaScript- und Server-Syntax geprüft
-- Startseite und WLAN-Auslieferung geprüft
-- KI-Endpunkt meldet ohne Konfiguration kontrolliert HTTP 503
-- Gewichts-, Trainings-, Calisthenics-, Mess- und Erinnerungslogik geprüft
+- `node --check app.js` und `node --check sw.js` erfolgreich
+- 20 Regressionstests für die bestehenden App-Funktionen sowie Challenge-Datumsgrenzen, Speicherung/Import, Schwimmplan und Foto-/Kameraauswahl erfolgreich
+- `git diff --check` erfolgreich
+- iOS-Build und Signierung nicht ausgeführt: Xcode und Swift sind in der Windows-Umgebung nicht verfügbar
+- Drei unabhängige KI-Prüfer konnten wegen eines nicht unterstützten Laufzeitmodells nicht starten; die Quellprüfung erfolgte deshalb direkt
